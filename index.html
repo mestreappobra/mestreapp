@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#18181a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MestrApp">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>MestrApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #18181a; --surface: #222226; --surface2: #2c2c32;
+  --border: #38383f; --accent: #f59e0b; --accent-dim: rgba(245,158,11,0.15);
+  --green: #22c55e; --blue: #3b82f6; --text: #f0ede8; --muted: #8a8a96;
+  --danger: #ef4444; --nav-h: 64px; --top-h: 56px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; }
+
+#app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; position: relative; }
+.topbar { height: var(--top-h); background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 16px; gap: 12px; flex-shrink: 0; position: relative; z-index: 10; }
+.topbar-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; flex: 1; }
+.topbar-title span { color: var(--accent); }
+.topbar-obra { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.screens { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.screen { display: none; padding: 16px; padding-bottom: calc(var(--nav-h) + 16px); min-height: calc(100vh - var(--top-h) - var(--nav-h)); }
+.screen.active { display: block; animation: fadeInUp 0.25s ease; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* NAV */
+.bottom-nav { height: var(--nav-h); background: var(--surface); border-top: 1px solid var(--border); display: flex; flex-shrink: 0; }
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: none; border: none; color: var(--muted); cursor: pointer; transition: color 0.2s; font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; padding: 4px 0; }
+.nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.active .nav-icon-wrap { background: var(--accent-dim); border-radius: 10px; padding: 2px 10px; }
+
+/* CARDS */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.section-title { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 20px 0 10px; }
+.section-title:first-child { margin-top: 0; }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px; border: none; font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; transition: all 0.15s; }
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:active { opacity: 0.8; transform: scale(0.97); }
+.btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:active { opacity: 0.7; }
+.btn-full { width: 100%; justify-content: center; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* INPUTS */
+.input-group { margin-bottom: 12px; }
+.input-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
+.input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 15px; outline: none; transition: border-color 0.2s; }
+.input:focus { border-color: var(--accent); }
+textarea.input { resize: none; min-height: 80px; }
+select.input { appearance: none; }
+
+/* BADGES */
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+.badge-green { background: rgba(34,197,94,0.15); color: var(--green); }
+.badge-red { background: rgba(239,68,68,0.15); color: var(--danger); }
+.badge-amber { background: var(--accent-dim); color: var(--accent); }
+.badge-blue { background: rgba(59,130,246,0.15); color: var(--blue); }
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* PILL TABS */
+.pill-tabs { display: flex; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 16px; gap: 4px; }
+.pill-tab { flex: 1; padding: 8px; text-align: center; border-radius: 7px; font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; color: var(--muted); transition: all 0.2s; border: none; background: none; }
+.pill-tab.active { background: var(--accent); color: #000; }
+
+/* EMPTY */
+.empty-state { text-align: center; padding: 48px 24px; }
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.empty-state p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 20px; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.25s; max-width: 480px; margin: 0 auto; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; padding: 20px; padding-bottom: 32px; max-height: 90vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s cubic-bezier(.32,.72,0,1); }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+.modal-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green); color: #000; padding: 10px 20px; border-radius: 24px; font-weight: 700; font-size: 14px; opacity: 0; transition: all 0.3s; z-index: 200; white-space: nowrap; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--danger); color: #fff; }
+
+/* FAB */
+.fab { position: fixed; bottom: calc(var(--nav-h) + 16px); right: 16px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); border: none; color: #000; font-size: 26px; cursor: pointer; box-shadow: 0 4px 16px rgba(245,158,11,0.4); display: flex; align-items: center; justify-content: center; transition: transform 0.2s; z-index: 50; }
+.fab:active { transform: scale(0.92); }
+
+/* OBRAS */
+.obras-selector { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; scrollbar-width: none; }
+.obras-selector::-webkit-scrollbar { display: none; }
+.obra-chip { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+.obra-chip.active { background: var(--accent); color: #000; border-color: var(--accent); }
+.obra-chip.add-chip { border-style: dashed; }
+
+/* STATS */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat-card { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); }
+.stat-card .stat-val { font-family: 'Barlow Condensed', sans-serif; font-size: 32px; font-weight: 800; color: var(--accent); line-height: 1; }
+.stat-card .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; margin-top: 4px; text-transform: uppercase; }
+
+/* REGISTROS */
+.reg-item { background: var(--surface2); border-radius: 10px; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--accent); cursor: pointer; }
+.reg-item .reg-date { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+.reg-item .reg-text { font-size: 14px; margin-top: 4px; line-height: 1.4; }
+
+/* CLIMA */
+.clima-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.clima-btn { flex: 1; padding: 10px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); text-align: center; font-size: 20px; cursor: pointer; transition: all 0.2s; }
+.clima-btn.active { border-color: var(--accent); background: var(--accent-dim); }
+.clima-btn span { display: block; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+
+/* FOTOS */
+.foto-upload-area { border: 2px dashed var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 12px; }
+.foto-upload-area:active { border-color: var(--accent); }
+.foto-upload-area .icon { font-size: 28px; margin-bottom: 6px; }
+.foto-upload-area p { font-size: 13px; color: var(--muted); }
+.foto-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.foto-thumb-wrap { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.foto-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,0.7); border: none; color: #fff; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.foto-full { max-width: 100%; border-radius: 10px; margin-bottom: 8px; }
+
+/* EQUIPE */
+.worker-card { display: flex; align-items: center; gap: 12px; background: var(--surface2); border-radius: 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); }
+.worker-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--surface); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); flex-shrink: 0; }
+.worker-info { flex: 1; min-width: 0; }
+.worker-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worker-func { font-size: 12px; color: var(--muted); }
+.freq-btns { display: flex; gap: 4px; flex-shrink: 0; }
+.freq-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: all 0.2s; }
+.freq-btn.active-P { background: rgba(34,197,94,0.2); border-color: var(--green); }
+.freq-btn.active-F { background: rgba(239,68,68,0.2); border-color: var(--danger); }
+.freq-btn.active-M { background: var(--accent-dim); border-color: var(--accent); }
+
+/* ORÇAMENTO */
+.orcamento-item { display: flex; align-items: center; gap: 8px; background: var(--surface2); border-radius: 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); }
+.orc-info { flex: 1; min-width: 0; }
+.orc-desc { font-weight: 600; font-size: 14px; }
+.orc-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.orc-valor { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); flex-shrink: 0; }
+.orc-del { width: 30px; height: 30px; border-radius: 6px; border: none; background: rgba(239,68,68,0.1); color: var(--danger); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.total-box { background: var(--accent); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 16px; }
+.total-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(0,0,0,0.6); }
+.total-val { font-family: 'Barlow Condensed', sans-serif; font-size: 38px; font-weight: 800; color: #000; line-height: 1.1; }
+
+/* RELATÓRIO */
+.relatorio-preview { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; font-family: 'Barlow', sans-serif; color: var(--text); margin-bottom: 16px; max-height: 280px; overflow-y: auto; }
+.share-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.share-btn { padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s; }
+.share-btn:active { opacity: 0.7; transform: scale(0.97); }
+.share-btn .share-icon { font-size: 28px; }
+.share-btn .share-label { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; }
+.share-btn .share-sub { font-size: 11px; color: var(--muted); }
+
+/* INSTALL BANNER */
+.install-banner { background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.install-banner .ib-icon { font-size: 28px; flex-shrink: 0; }
+.install-banner .ib-text { flex: 1; }
+.install-banner .ib-title { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 800; color: #000; }
+.install-banner .ib-sub { font-size: 12px; color: rgba(0,0,0,0.6); }
+.install-banner .ib-arrow { font-size: 20px; color: rgba(0,0,0,0.5); }
+
+.screens::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-title">MESTR<span>APP</span></div>
+    <div class="topbar-obra" id="topbar-obra-name">Nenhuma obra</div>
+    <div class="badge badge-amber" id="topbar-date"></div>
+  </div>
+
+  <div class="screens">
+
+    <!-- =========  INÍCIO  ========= -->
+    <div class="screen active" id="screen-inicio">
+      <div id="install-banner-wrap"></div>
+      <div class="section-title">Suas Obras</div>
+      <div class="obras-selector" id="obras-chips"></div>
+
+      <div id="inicio-sem-obra">
+        <div class="empty-state">
+          <div class="icon">🏗️</div>
+          <h3>Nenhuma obra ativa</h3>
+          <p>Crie sua primeira obra para começar a registrar o diário, equipe e orçamentos.</p>
+          <button class="btn btn-primary" onclick="abrirModalObra()">+ Nova Obra</button>
+        </div>
+      </div>
+
+      <div id="inicio-com-obra" style="display:none">
+        <div class="stat-grid" id="stat-grid"></div>
+        <div class="section-title">Registrar Hoje</div>
+        <div class="card">
+          <div class="input-group">
+            <label class="input-label">Clima de Hoje</label>
+            <div class="clima-row" id="clima-row">
+              <div class="clima-btn" data-clima="☀️" onclick="selecionarClima(this)">☀️<span>Sol</span></div>
+              <div class="clima-btn" data-clima="⛅" onclick="selecionarClima(this)">⛅<span>Nublado</span></div>
+              <div class="clima-btn" data-clima="🌧️" onclick="selecionarClima(this)">🌧️<span>Chuva</span></div>
+              <div class="clima-btn" data-clima="⛈️" onclick="selecionarClima(this)">⛈️<span>Tempest.</span></div>
+            </div>
+          </div>
+          <div class="input-group">
+            <label class="input-label">O que foi feito hoje?</label>
+            <textarea class="input" id="atividade-hoje" placeholder="Ex: Concretagem pilares P7 a P12, montagem forma laje..." rows="3"></textarea>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Observações / Ocorrências</label>
+            <textarea class="input" id="obs-hoje" placeholder="Problemas, entregas, visitas, medições..." rows="2"></textarea>
+          </div>
+
+          <!-- CÂMERA -->
+          <div class="input-group">
+            <label class="input-label">📷 Fotos da Obra</label>
+            <div class="foto-grid" id="foto-preview-grid"></div>
+            <div class="foto-upload-area" onclick="document.getElementById('foto-input').click()">
+              <div class="icon">📷</div>
+              <p>Toque para fotografar ou escolher da galeria</p>
+            </div>
+            <input type="file" id="foto-input" accept="image/*" capture="environment" style="display:none" onchange="carregarFoto(this)" multiple>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="salvarRegistro()">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Salvar Registro do Dia
+          </button>
+        </div>
+
+        <div class="section-title">Últimos Registros</div>
+        <div id="ultimos-registros"></div>
+      </div>
+    </div>
+
+    <!-- =========  EQUIPE  ========= -->
+    <div class="screen" id="screen-equipe">
+      <div class="section-title">Frequência de Hoje — <span id="freq-date-label"></span></div>
+      <div id="equipe-list"></div>
+      <div class="divider"></div>
+      <div class="section-title">Trabalhadores Cadastrados</div>
+      <div id="workers-list"></div>
+    </div>
+
+    <!-- =========  DIÁRIO  ========= -->
+    <div class="screen" id="screen-diario">
+      <div class="section-title">Histórico da Obra</div>
+      <div id="diario-list"></div>
+    </div>
+
+    <!-- =========  ORÇAMENTO  ========= -->
+    <div class="screen" id="screen-orc">
+      <div id="total-box-wrap"></div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <button class="btn btn-primary" style="flex:1" onclick="abrirModalOrc()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Novo Item
+        </button>
+        <button class="btn btn-ghost" style="flex:1" onclick="exportarOrcamentoPDF()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Exportar PDF
+        </button>
+      </div>
+      <div class="section-title">Itens do Orçamento</div>
+      <div id="orc-items"></div>
+    </div>
+
+    <!-- =========  RELATÓRIO  ========= -->
+    <div class="screen" id="screen-relatorio">
+      <div class="section-title">Tipo de Relatório</div>
+      <div class="pill-tabs">
+        <button class="pill-tab active" onclick="trocarRelatorio('diario', this)">Diário</button>
+        <button class="pill-tab" onclick="trocarRelatorio('semana', this)">Semana</button>
+        <button class="pill-tab" onclick="trocarRelatorio('equipe', this)">Equipe</button>
+        <button class="pill-tab" onclick="trocarRelatorio('orcamento', this)">Orçamento</button>
+      </div>
+      <div class="section-title">Prévia</div>
+      <div class="relatorio-preview" id="relatorio-preview">Selecione uma obra...</div>
+      <div class="share-btns">
+        <div class="share-btn" onclick="compartilharWhatsApp()">
+          <div class="share-icon">💬</div>
+          <div class="share-label">WhatsApp</div>
+          <div class="share-sub">Enviar mensagem</div>
+        </div>
+        <div class="share-btn" onclick="exportarRelatorioPDF()">
+          <div class="share-icon">📄</div>
+          <div class="share-label">PDF</div>
+          <div class="share-sub">Baixar arquivo</div>
+        </div>
+        <div class="share-btn" onclick="compartilharEmail()">
+          <div class="share-icon">📧</div>
+          <div class="share-label">E-mail</div>
+          <div class="share-sub">Abrir rascunho</div>
+        </div>
+        <div class="share-btn" onclick="copiarTexto()">
+          <div class="share-icon">📋</div>
+          <div class="share-label">Copiar</div>
+          <div class="share-sub">Área de transf.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="navTo('inicio', this)">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      Início
+    </button>
+    <button class="nav-btn" onclick="navTo('equipe', this)">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      Equipe
+    </button>
+    <button class="nav-btn" onclick="navTo('diario', this)">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      Diário
+    </button>
+    <button class="nav-btn" onclick="navTo('orc', this)">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      Orçamento
+    </button>
+    <button class="nav-btn" onclick="navTo('relatorio', this)">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      Relatório
+    </button>
+  </nav>
+</div>
+
+<!-- ===== MODAIS ===== -->
+<div class="modal-overlay" id="modal-obra">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-obra-title">Nova Obra</div>
+    <div class="input-group"><label class="input-label">Nome da Obra *</label><input type="text" class="input" id="obra-nome" placeholder="Ex: Residencial Andrade"></div>
+    <div class="input-group"><label class="input-label">Endereço</label><input type="text" class="input" id="obra-end" placeholder="Rua, número - Bairro"></div>
+    <div class="input-group"><label class="input-label">Responsável / Cliente</label><input type="text" class="input" id="obra-cliente" placeholder="Nome do dono ou contratante"></div>
+    <div class="input-group"><label class="input-label">Data de Início</label><input type="date" class="input" id="obra-data"></div>
+    <div class="input-group"><label class="input-label">Status</label>
+      <select class="input" id="obra-status"><option value="ativa">🟢 Ativa</option><option value="pausada">🟡 Pausada</option><option value="concluida">✅ Concluída</option></select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-ghost" style="flex:1" onclick="fecharModal('modal-obra')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="salvarObra()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-worker">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Novo Trabalhador</div>
+    <div class="input-group"><label class="input-label">Nome Completo *</label><input type="text" class="input" id="worker-nome" placeholder="Ex: João da Silva"></div>
+    <div class="input-group"><label class="input-label">Função</label>
+      <select class="input" id="worker-func">
+        <option>Pedreiro</option><option>Servente</option><option>Armador</option><option>Carpinteiro</option>
+        <option>Eletricista</option><option>Encanador</option><option>Azulejista</option><option>Pintor</option>
+        <option>Encarregado</option><option>Mestre de Obras</option><option>Outro</option>
+      </select>
+    </div>
+    <div class="input-group"><label class="input-label">Diária (R$)</label><input type="number" class="input" id="worker-diaria" placeholder="0,00" step="0.01"></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-ghost" style="flex:1" onclick="fecharModal('modal-worker')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="salvarWorker()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-orc">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Novo Item</div>
+    <div class="input-group"><label class="input-label">Descrição *</label><input type="text" class="input" id="orc-desc" placeholder="Ex: Concreto usinado fck25"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="input-group"><label class="input-label">Qtd</label><input type="number" class="input" id="orc-qtd" placeholder="0" step="0.01"></div>
+      <div class="input-group"><label class="input-label">Unidade</label>
+        <select class="input" id="orc-unit"><option>m³</option><option>m²</option><option>m</option><option>kg</option><option>t</option><option>un</option><option>sc</option><option>vb</option><option>h</option><option>dia</option></select>
+      </div>
+    </div>
+    <div class="input-group"><label class="input-label">Valor Unitário (R$) *</label><input type="number" class="input" id="orc-valor" placeholder="0,00" step="0.01"></div>
+    <div class="input-group"><label class="input-label">Categoria</label>
+      <select class="input" id="orc-cat">
+        <option value="Material">Material</option><option value="Mão de Obra">Mão de Obra</option>
+        <option value="Equipamento">Equipamento</option><option value="Serviço">Serviço</option><option value="Outro">Outro</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-ghost" style="flex:1" onclick="fecharModal('modal-orc')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="salvarItemOrc()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-reg">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-reg-content"></div>
+    <button class="btn btn-ghost btn-full" onclick="fecharModal('modal-reg')">Fechar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  PERSISTÊNCIA
+// ============================================================
+const DB = {
+  get: (k, def=[]) => { try { return JSON.parse(localStorage.getItem('ma2_'+k)) ?? def; } catch { return def; } },
+  set: (k, v) => { try { localStorage.setItem('ma2_'+k, JSON.stringify(v)); } catch(e) { toast('Armazenamento cheio! Exclua fotos antigas.', true); } }
+};
+
+let obras      = DB.get('obras', []);
+let registros  = DB.get('registros', []);
+let equipe     = DB.get('equipe', []);
+let frequencia = DB.get('frequencia', []);
+let orcamentos = DB.get('orcamentos', []);
+let currentObraId = DB.get('currentObraId', null);
+let currentRelatorio = 'diario';
+let editingObraId = null;
+let climaHoje = '';
+let fotosHoje = [];
+let deferredPrompt = null;
+
+const hoje = new Date();
+const hojeStr = hoje.toISOString().split('T')[0];
+const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const mesesFull = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const diasSemana = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+function save() {
+  DB.set('obras', obras); DB.set('registros', registros); DB.set('equipe', equipe);
+  DB.set('frequencia', frequencia); DB.set('orcamentos', orcamentos); DB.set('currentObraId', currentObraId);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function fmt(v) { return 'R$ ' + Number(v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtData(str) { if(!str) return ''; const [y,m,d] = str.split('-'); return `${d}/${m}/${y}`; }
+function fmtDataCompleta(str) {
+  if(!str) return '';
+  const [y,m,d] = str.split('-');
+  const dt = new Date(parseInt(y), parseInt(m)-1, parseInt(d));
+  return `${diasSemana[dt.getDay()]}, ${d} de ${mesesFull[parseInt(m)-1]} de ${y}`;
+}
+
+// ============================================================
+//  INSTALL PWA
+// ============================================================
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  renderInstallBanner();
+});
+
+function renderInstallBanner() {
+  if (!deferredPrompt) return;
+  document.getElementById('install-banner-wrap').innerHTML = `
+    <div class="install-banner" onclick="instalarApp()">
+      <div class="ib-icon">📲</div>
+      <div class="ib-text">
+        <div class="ib-title">Instalar MestrApp</div>
+        <div class="ib-sub">Adicionar à tela inicial — funciona offline</div>
+      </div>
+      <div class="ib-arrow">›</div>
+    </div>`;
+}
+
+async function instalarApp() {
+  if (!deferredPrompt) { toast('Abra no Chrome para instalar', true); return; }
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') { toast('MestrApp instalado! ✅'); document.getElementById('install-banner-wrap').innerHTML = ''; }
+  deferredPrompt = null;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+window.onload = () => {
+  document.getElementById('topbar-date').textContent = `${hoje.getDate()} ${meses[hoje.getMonth()]}`;
+  document.getElementById('freq-date-label').textContent = `${hoje.getDate()} de ${mesesFull[hoje.getMonth()]}`;
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').then(() => console.log('SW registrado')).catch(() => {});
+  }
+
+  renderAll();
+  adicionarFABInicio();
+};
+
+function renderAll() {
+  renderObrasChips();
+  renderInicio();
+  renderEquipe();
+  renderDiario();
+  renderOrcamento();
+  renderRelatorio();
+  const obra = obras.find(o=>o.id===currentObraId);
+  document.getElementById('topbar-obra-name').textContent = obra ? obra.nome : 'Nenhuma obra';
+}
+
+// ============================================================
+//  NAVEGAÇÃO
+// ============================================================
+function navTo(screen, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  btn.classList.add('active');
+  const fab = document.getElementById('fab');
+  if (fab) fab.remove();
+  if (screen === 'equipe') adicionarFAB("👷", "abrirModalWorker()");
+  if (screen === 'inicio') adicionarFABInicio();
+  if (screen === 'relatorio') renderRelatorio();
+}
+
+function adicionarFABInicio() {
+  const fab = document.getElementById('fab');
+  if (fab) fab.remove();
+  adicionarFAB("+", "abrirModalObra()");
+}
+
+function adicionarFAB(label, action) {
+  const f = document.createElement('button');
+  f.className = 'fab'; f.id = 'fab';
+  f.innerHTML = label;
+  f.setAttribute('onclick', action);
+  document.getElementById('app').appendChild(f);
+}
+
+// ============================================================
+//  OBRAS
+// ============================================================
+function renderObrasChips() {
+  const cont = document.getElementById('obras-chips');
+  cont.innerHTML = obras.map(o => `
+    <div class="obra-chip ${o.id===currentObraId?'active':''}" onclick="selecionarObra('${o.id}')">
+      ${o.status==='pausada'?'⏸ ':''}${o.status==='concluida'?'✅ ':''}${o.nome}
+    </div>
+  `).join('') + `<div class="obra-chip add-chip" onclick="abrirModalObra()">+ Nova</div>`;
+}
+
+function selecionarObra(id) { currentObraId = id; save(); renderAll(); }
+
+function abrirModalObra(id=null) {
+  editingObraId = id;
+  document.getElementById('modal-obra-title').textContent = id ? 'Editar Obra' : 'Nova Obra';
+  if (id) {
+    const o = obras.find(x=>x.id===id);
+    document.getElementById('obra-nome').value = o.nome;
+    document.getElementById('obra-end').value = o.endereco||'';
+    document.getElementById('obra-cliente').value = o.cliente||'';
+    document.getElementById('obra-data').value = o.dataInicio||'';
+    document.getElementById('obra-status').value = o.status||'ativa';
+  } else {
+    ['obra-nome','obra-end','obra-cliente'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('obra-data').value = hojeStr;
+    document.getElementById('obra-status').value = 'ativa';
+  }
+  document.getElementById('modal-obra').classList.add('open');
+}
+
+function salvarObra() {
+  const nome = document.getElementById('obra-nome').value.trim();
+  if (!nome) { toast('Informe o nome da obra', true); return; }
+  const dados = { nome, endereco: document.getElementById('obra-end').value, cliente: document.getElementById('obra-cliente').value, dataInicio: document.getElementById('obra-data').value, status: document.getElementById('obra-status').value };
+  if (editingObraId) { Object.assign(obras.find(x=>x.id===editingObraId), dados); }
+  else { const o = { id: uid(), ...dados }; obras.push(o); currentObraId = o.id; }
+  save(); fecharModal('modal-obra'); renderAll(); toast('Obra salva!');
+}
+
+// ============================================================
+//  INÍCIO / REGISTROS
+// ============================================================
+function renderInicio() {
+  const semObra = document.getElementById('inicio-sem-obra');
+  const comObra = document.getElementById('inicio-com-obra');
+  if (!currentObraId || !obras.find(o=>o.id===currentObraId)) {
+    semObra.style.display='block'; comObra.style.display='none'; return;
+  }
+  semObra.style.display='none'; comObra.style.display='block';
+
+  const regsObra = registros.filter(r=>r.obraId===currentObraId);
+  const freqHoje = frequencia.filter(f=>f.data===hojeStr&&f.obraId===currentObraId);
+  const presentes = freqHoje.filter(f=>f.status==='P').length;
+  const orcObra = orcamentos.filter(o=>o.obraId===currentObraId);
+  const totalOrc = orcObra.reduce((s,o)=>s+(o.qtd*o.valor),0);
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${regsObra.length}</div><div class="stat-label">Dias Registrados</div></div>
+    <div class="stat-card"><div class="stat-val">${presentes}</div><div class="stat-label">Presentes Hoje</div></div>
+    <div class="stat-card"><div class="stat-val">${equipe.length}</div><div class="stat-label">Trabalhadores</div></div>
+    <div class="stat-card"><div class="stat-val" style="font-size:${totalOrc>=1000?'18':'22'}px">${totalOrc>0?fmt(totalOrc):'R$ 0'}</div><div class="stat-label">Total Orçamento</div></div>
+  `;
+
+  const regHoje = registros.find(r=>r.obraId===currentObraId&&r.data===hojeStr);
+  if (regHoje) {
+    document.getElementById('atividade-hoje').value = regHoje.atividades||'';
+    document.getElementById('obs-hoje').value = regHoje.obs||'';
+    climaHoje = regHoje.clima||'';
+    fotosHoje = regHoje.fotos||[];
+  } else {
+    document.getElementById('atividade-hoje').value = '';
+    document.getElementById('obs-hoje').value = '';
+    climaHoje = ''; fotosHoje = [];
+  }
+  document.querySelectorAll('.clima-btn').forEach(b => b.classList.toggle('active', b.dataset.clima===climaHoje));
+  renderFotoPreview();
+
+  const regs = [...regsObra].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,5);
+  const cont = document.getElementById('ultimos-registros');
+  cont.innerHTML = regs.length === 0
+    ? '<div style="color:var(--muted);font-size:14px;padding:8px 0">Nenhum registro ainda.</div>'
+    : regs.map(r => `
+      <div class="reg-item" onclick="verRegistro('${r.id}')">
+        <div class="reg-date">${r.clima||''} ${fmtData(r.data)} ${r.fotos&&r.fotos.length?`· 📷 ${r.fotos.length} foto${r.fotos.length>1?'s':''}`:''}
+        </div>
+        <div class="reg-text">${(r.atividades||'(sem atividade)').substring(0,100)}...</div>
+      </div>`).join('');
+}
+
+function selecionarClima(el) {
+  climaHoje = el.dataset.clima;
+  document.querySelectorAll('.clima-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ============================================================
+//  CÂMERA / FOTOS
+// ============================================================
+function carregarFoto(input) {
+  const files = Array.from(input.files);
+  if (fotosHoje.length + files.length > 6) { toast('Máximo 6 fotos por dia', true); return; }
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      // Comprime a imagem via canvas para economizar storage
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX = 800;
+        let w = img.width, h = img.height;
+        if (w > h && w > MAX) { h = h*(MAX/w); w = MAX; }
+        else if (h > MAX) { w = w*(MAX/h); h = MAX; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        fotosHoje.push(canvas.toDataURL('image/jpeg', 0.75));
+        renderFotoPreview();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function renderFotoPreview() {
+  const grid = document.getElementById('foto-preview-grid');
+  if (!grid) return;
+  if (fotosHoje.length === 0) { grid.innerHTML = ''; return; }
+  grid.innerHTML = fotosHoje.map((f,i) => `
+    <div class="foto-thumb-wrap">
+      <img class="foto-thumb" src="${f}">
+      <button class="foto-del" onclick="removerFoto(${i})">✕</button>
+    </div>`).join('');
+}
+
+function removerFoto(i) {
+  fotosHoje.splice(i, 1);
+  renderFotoPreview();
+}
+
+function salvarRegistro() {
+  if (!currentObraId) { toast('Selecione uma obra', true); return; }
+  const atividades = document.getElementById('atividade-hoje').value.trim();
+  const obs = document.getElementById('obs-hoje').value.trim();
+  const idx = registros.findIndex(r=>r.obraId===currentObraId&&r.data===hojeStr);
+  const reg = { id: idx>=0?registros[idx].id:uid(), obraId: currentObraId, data: hojeStr, atividades, obs, clima: climaHoje, fotos: [...fotosHoje] };
+  if (idx >= 0) registros[idx] = reg; else registros.push(reg);
+  save(); renderAll(); toast('Registro salvo! ✅');
+}
+
+function verRegistro(id) {
+  const r = registros.find(x=>x.id===id);
+  if (!r) return;
+  const fotos = r.fotos||[];
+  document.getElementById('modal-reg-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="font-size:28px">${r.clima||'📋'}</div>
+      <div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800">${fmtDataCompleta(r.data)}</div>
+        <div style="font-size:12px;color:var(--muted)">${obras.find(o=>o.id===r.obraId)?.nome||''}</div>
+      </div>
+    </div>
+    ${fotos.length>0?`<div class="foto-grid" style="margin-bottom:16px">${fotos.map(f=>`<div class="foto-thumb-wrap"><img class="foto-thumb" src="${f}" onclick="this.requestFullscreen&&this.requestFullscreen()"></div>`).join('')}</div>`:''}
+    <div class="input-label" style="margin-bottom:6px">Atividades</div>
+    <div style="font-size:15px;line-height:1.6;margin-bottom:16px">${r.atividades||'—'}</div>
+    <div class="input-label" style="margin-bottom:6px">Observações</div>
+    <div style="font-size:15px;line-height:1.6;margin-bottom:20px">${r.obs||'—'}</div>
+  `;
+  document.getElementById('modal-reg').classList.add('open');
+}
+
+// ============================================================
+//  EQUIPE
+// ============================================================
+function renderEquipe() { renderFrequenciaHoje(); renderWorkersList(); }
+
+function renderFrequenciaHoje() {
+  const cont = document.getElementById('equipe-list');
+  if (equipe.length === 0) { cont.innerHTML='<div style="color:var(--muted);font-size:14px">Nenhum trabalhador cadastrado.</div>'; return; }
+  cont.innerHTML = equipe.map(w => {
+    const fq = frequencia.find(f=>f.workerId===w.id&&f.data===hojeStr&&f.obraId===currentObraId)||{status:''};
+    return `<div class="worker-card">
+      <div class="worker-avatar">${w.nome[0].toUpperCase()}</div>
+      <div class="worker-info">
+        <div class="worker-name">${w.nome}</div>
+        <div class="worker-func">${w.funcao}${w.diaria?` · ${fmt(w.diaria)}/dia`:''}</div>
+      </div>
+      <div class="freq-btns">
+        <div class="freq-btn ${fq.status==='P'?'active-P':''}" onclick="marcarFreq('${w.id}','P')">✅</div>
+        <div class="freq-btn ${fq.status==='M'?'active-M':''}" onclick="marcarFreq('${w.id}','M')">🕐</div>
+        <div class="freq-btn ${fq.status==='F'?'active-F':''}" onclick="marcarFreq('${w.id}','F')">❌</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function marcarFreq(workerId, status) {
+  if (!currentObraId) { toast('Selecione uma obra', true); return; }
+  const idx = frequencia.findIndex(f=>f.workerId===workerId&&f.data===hojeStr&&f.obraId===currentObraId);
+  if (idx >= 0) { if (frequencia[idx].status===status) frequencia.splice(idx,1); else frequencia[idx].status=status; }
+  else frequencia.push({ id: uid(), workerId, obraId: currentObraId, data: hojeStr, status });
+  save(); renderFrequenciaHoje(); renderInicio();
+}
+
+function renderWorkersList() {
+  const cont = document.getElementById('workers-list');
+  if (equipe.length === 0) {
+    cont.innerHTML=`<div class="empty-state"><div class="icon">👷</div><h3>Sem trabalhadores</h3><p>Adicione os trabalhadores para controlar a frequência.</p><button class="btn btn-primary" onclick="abrirModalWorker()">+ Adicionar</button></div>`; return;
+  }
+  cont.innerHTML = equipe.map(w => `
+    <div class="worker-card">
+      <div class="worker-avatar">${w.nome[0].toUpperCase()}</div>
+      <div class="worker-info"><div class="worker-name">${w.nome}</div><div class="worker-func">${w.funcao}${w.diaria?` · ${fmt(w.diaria)}/dia`:''}</div></div>
+      <button class="orc-del" onclick="excluirWorker('${w.id}')">🗑️</button>
+    </div>`).join('');
+}
+
+function abrirModalWorker() {
+  ['worker-nome','worker-diaria'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('worker-func').value='Pedreiro';
+  document.getElementById('modal-worker').classList.add('open');
+}
+
+function salvarWorker() {
+  const nome = document.getElementById('worker-nome').value.trim();
+  if (!nome) { toast('Informe o nome', true); return; }
+  equipe.push({ id: uid(), nome, funcao: document.getElementById('worker-func').value, diaria: parseFloat(document.getElementById('worker-diaria').value)||0 });
+  save(); fecharModal('modal-worker'); renderEquipe(); toast('Trabalhador adicionado!');
+}
+
+function excluirWorker(id) {
+  if (!confirm('Excluir este trabalhador?')) return;
+  equipe = equipe.filter(w=>w.id!==id);
+  frequencia = frequencia.filter(f=>f.workerId!==id);
+  save(); renderEquipe();
+}
+
+// ============================================================
+//  DIÁRIO
+// ============================================================
+function renderDiario() {
+  const cont = document.getElementById('diario-list');
+  if (!currentObraId) { cont.innerHTML='<div style="color:var(--muted);font-size:14px">Selecione uma obra.</div>'; return; }
+  const regs = registros.filter(r=>r.obraId===currentObraId).sort((a,b)=>b.data.localeCompare(a.data));
+  if (regs.length === 0) { cont.innerHTML=`<div class="empty-state"><div class="icon">📋</div><h3>Diário vazio</h3><p>Os registros aparecerão aqui.</p></div>`; return; }
+  cont.innerHTML = regs.map(r => {
+    const fq = frequencia.filter(f=>f.data===r.data&&f.obraId===currentObraId);
+    const p=fq.filter(f=>f.status==='P').length, m=fq.filter(f=>f.status==='M').length, fa=fq.filter(f=>f.status==='F').length;
+    const fotos = r.fotos||[];
+    return `<div class="card" onclick="verRegistro('${r.id}')">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:20px">${r.clima||'📋'}</span>
+          <div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800">${fmtData(r.data)}</div>
+            <div style="font-size:11px;color:var(--muted)">${fotos.length?`📷 ${fotos.length} foto${fotos.length>1?'s':''}`:''}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          ${p?`<span class="badge badge-green">${p}P</span>`:''}
+          ${m?`<span class="badge badge-amber">${m}M</span>`:''}
+          ${fa?`<span class="badge badge-red">${fa}F</span>`:''}
+        </div>
+      </div>
+      <div style="font-size:14px;color:var(--muted);line-height:1.5">${(r.atividades||'Sem atividade').substring(0,100)}${(r.atividades||'').length>100?'...':''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  ORÇAMENTO
+// ============================================================
+function renderOrcamento() {
+  const wrap = document.getElementById('total-box-wrap');
+  const cont = document.getElementById('orc-items');
+  const itens = !currentObraId ? [] : orcamentos.filter(o=>o.obraId===currentObraId);
+  const total = itens.reduce((s,o)=>s+(o.qtd*o.valor),0);
+  wrap.innerHTML = `<div class="total-box"><div class="total-label">Total da Obra</div><div class="total-val">${fmt(total)}</div></div>`;
+  if (!currentObraId) { cont.innerHTML='<div style="color:var(--muted);font-size:14px">Selecione uma obra.</div>'; return; }
+  if (itens.length === 0) { cont.innerHTML=`<div class="empty-state"><div class="icon">💰</div><h3>Sem itens</h3><p>Adicione itens ao orçamento.</p></div>`; return; }
+
+  // Agrupa por categoria
+  const cats = [...new Set(itens.map(i=>i.cat||'Geral'))];
+  cont.innerHTML = cats.map(cat => {
+    const catItens = itens.filter(i=>(i.cat||'Geral')===cat);
+    const catTotal = catItens.reduce((s,o)=>s+(o.qtd*o.valor),0);
+    return `<div style="margin-bottom:8px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between">
+        <span>${cat}</span><span style="color:var(--accent)">${fmt(catTotal)}</span>
+      </div>
+      ${catItens.map(item=>`
+      <div class="orcamento-item">
+        <div class="orc-info"><div class="orc-desc">${item.desc}</div><div class="orc-detail">${item.qtd} ${item.unit} × ${fmt(item.valor)}</div></div>
+        <div class="orc-valor">${fmt(item.qtd*item.valor)}</div>
+        <button class="orc-del" onclick="excluirItem('${item.id}')">🗑️</button>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function abrirModalOrc() {
+  if (!currentObraId) { toast('Selecione uma obra', true); return; }
+  ['orc-desc','orc-qtd','orc-valor'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('orc-unit').value='m³';
+  document.getElementById('orc-cat').value='Material';
+  document.getElementById('modal-orc').classList.add('open');
+}
+
+function salvarItemOrc() {
+  const desc = document.getElementById('orc-desc').value.trim();
+  const qtd = parseFloat(document.getElementById('orc-qtd').value);
+  const valor = parseFloat(document.getElementById('orc-valor').value);
+  if (!desc || !qtd || !valor) { toast('Preencha todos os campos', true); return; }
+  orcamentos.push({ id: uid(), obraId: currentObraId, desc, qtd, unit: document.getElementById('orc-unit').value, valor, cat: document.getElementById('orc-cat').value });
+  save(); fecharModal('modal-orc'); renderOrcamento(); renderInicio(); toast('Item adicionado!');
+}
+
+function excluirItem(id) { orcamentos=orcamentos.filter(o=>o.id!==id); save(); renderOrcamento(); renderInicio(); }
+
+// ============================================================
+//  PDF ORÇAMENTO — jsPDF real
+// ============================================================
+function exportarOrcamentoPDF() {
+  if (!currentObraId) { toast('Selecione uma obra', true); return; }
+  const obra = obras.find(o=>o.id===currentObraId);
+  const itens = orcamentos.filter(o=>o.obraId===currentObraId);
+  if (itens.length === 0) { toast('Nenhum item no orçamento', true); return; }
+
+  if (!window.jspdf) { toast('Aguarde o carregamento...', true); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const W = 210, M = 15, CW = W - M*2;
+
+  // ---- CABEÇALHO ----
+  doc.setFillColor(24, 24, 26);
+  doc.rect(0, 0, W, 40, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.rect(0, 0, 5, 40, 'F');
+
+  doc.setTextColor(245, 158, 11);
+  doc.setFontSize(28);
+  doc.setFont('helvetica', 'bold');
+  doc.text('MESTRAPP', M+4, 18);
+
+  doc.setTextColor(200, 200, 200);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Gestão de Obras', M+4, 26);
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('ORÇAMENTO', W-M, 18, { align: 'right' });
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Emitido em ${fmtData(hojeStr)}`, W-M, 26, { align: 'right' });
+
+  // ---- DADOS DA OBRA ----
+  let y = 50;
+  doc.setFillColor(245, 245, 245);
+  doc.roundedRect(M, y, CW, 28, 2, 2, 'F');
+  doc.setTextColor(100, 100, 100);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.text('OBRA', M+4, y+7);
+  doc.setTextColor(30, 30, 30);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text(obra.nome.toUpperCase(), M+4, y+15);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 100, 100);
+  if (obra.endereco) doc.text(`📍 ${obra.endereco}`, M+4, y+22);
+  if (obra.cliente) doc.text(`👤 ${obra.cliente}`, M+4+80, y+22);
+
+  // ---- TABELA DE ITENS ----
+  y += 36;
+  const cats = [...new Set(itens.map(i=>i.cat||'Geral'))];
+  const headers = ['Descrição','Qtd','Un','Vl Unit.','Total'];
+  const colW = [80, 18, 14, 28, 30];
+  const colX = [M, M+80, M+98, M+112, M+140];
+
+  let grandTotal = 0;
+
+  cats.forEach(cat => {
+    const catItens = itens.filter(i=>(i.cat||'Geral')===cat);
+    const catTotal = catItens.reduce((s,o)=>s+(o.qtd*o.valor),0);
+    grandTotal += catTotal;
+
+    // Categoria header
+    doc.setFillColor(245, 158, 11);
+    doc.rect(M, y, CW, 7, 'F');
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text(cat.toUpperCase(), M+3, y+5);
+    doc.text(`R$ ${catTotal.toLocaleString('pt-BR',{minimumFractionDigits:2})}`, W-M-2, y+5, { align: 'right' });
+    y += 7;
+
+    // Column headers
+    doc.setFillColor(240, 240, 240);
+    doc.rect(M, y, CW, 6, 'F');
+    doc.setTextColor(80, 80, 80);
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    headers.forEach((h,i) => {
+      if (i === 0) doc.text(h, colX[i]+2, y+4.5);
+      else doc.text(h, colX[i]+colW[i]/2, y+4.5, { align: 'center' });
+    });
+    y += 6;
+
+    catItens.forEach((item, idx) => {
+      if (y > 260) { doc.addPage(); y = 20; }
+      if (idx%2===0) { doc.setFillColor(252,252,252); doc.rect(M, y, CW, 7, 'F'); }
+      doc.setTextColor(30, 30, 30);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      const desc = item.desc.length > 45 ? item.desc.substring(0,43)+'…' : item.desc;
+      doc.text(desc, colX[0]+2, y+5);
+      doc.text(String(item.qtd), colX[1]+colW[1]/2, y+5, { align: 'center' });
+      doc.text(item.unit, colX[2]+colW[2]/2, y+5, { align: 'center' });
+      doc.text(`R$ ${item.valor.toLocaleString('pt-BR',{minimumFractionDigits:2})}`, colX[3]+colW[3]/2, y+5, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.text(`R$ ${(item.qtd*item.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})}`, colX[4]+colW[4]/2, y+5, { align: 'center' });
+      // border bottom
+      doc.setDrawColor(220,220,220);
+      doc.line(M, y+7, M+CW, y+7);
+      y += 7;
+    });
+    y += 4;
+  });
+
+  // ---- TOTAL GERAL ----
+  if (y > 255) { doc.addPage(); y = 20; }
+  y += 4;
+  doc.setFillColor(24, 24, 26);
+  doc.roundedRect(M, y, CW, 14, 2, 2, 'F');
+  doc.setTextColor(200, 200, 200);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('TOTAL GERAL', M+4, y+9);
+  doc.setTextColor(245, 158, 11);
+  doc.setFontSize(14);
+  doc.text(`R$ ${grandTotal.toLocaleString('pt-BR',{minimumFractionDigits:2})}`, W-M-3, y+9.5, { align: 'right' });
+
+  // ---- RODAPÉ ----
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i=1; i<=pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(150,150,150);
+    doc.text(`MestrApp · Orçamento gerado em ${fmtData(hojeStr)} · Página ${i}/${pageCount}`, W/2, 290, { align: 'center' });
+  }
+
+  doc.save(`orcamento-${obra.nome.replace(/\s/g,'-').toLowerCase()}-${hojeStr}.pdf`);
+  toast('PDF gerado! ✅');
+}
+
+// ============================================================
+//  RELATÓRIO
+// ============================================================
+function trocarRelatorio(tipo, el) {
+  currentRelatorio = tipo;
+  document.querySelectorAll('.pill-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderRelatorio();
+}
+
+function gerarTextoRelatorio() {
+  const obra = obras.find(o=>o.id===currentObraId);
+  if (!obra) return '⚠️ Selecione uma obra para gerar o relatório.';
+  const cabec = `🏗️ *OBRA: ${obra.nome.toUpperCase()}*\n${obra.endereco?`📍 ${obra.endereco}\n`:''}`;
+
+  if (currentRelatorio === 'diario') {
+    const reg = registros.find(r=>r.obraId===currentObraId&&r.data===hojeStr);
+    const fq = frequencia.filter(f=>f.data===hojeStr&&f.obraId===currentObraId);
+    const p = fq.filter(f=>f.status==='P').map(f=>equipe.find(w=>w.id===f.workerId)?.nome||'');
+    const m = fq.filter(f=>f.status==='M').map(f=>equipe.find(w=>w.id===f.workerId)?.nome||'');
+    const fa = fq.filter(f=>f.status==='F').map(f=>equipe.find(w=>w.id===f.workerId)?.nome||'');
+    return `📋 *RELATÓRIO DIÁRIO — ${fmtDataCompleta(hojeStr)}*\n${cabec}\n${reg?.clima ? `🌤 Clima: ${reg.clima}\n` : ''}
+📝 *ATIVIDADES:*\n${reg?.atividades || '(sem registro hoje)'}
+
+${reg?.obs ? `⚠️ *OCORRÊNCIAS:*\n${reg.obs}\n\n` : ''}👷 *EQUIPE (${fq.length} registros):*\n${p.length?`✅ Presentes (${p.length}): ${p.join(', ')}\n`:''}${m.length?`🕐 Meio período (${m.length}): ${m.join(', ')}\n`:''}${fa.length?`❌ Faltas (${fa.length}): ${fa.join(', ')}\n`:''}${fq.length===0?'Sem frequência registrada hoje\n':''}
+_Gerado pelo MestrApp_ 🏗️`;
+  }
+
+  if (currentRelatorio === 'semana') {
+    const d7 = new Date(hoje); d7.setDate(d7.getDate()-6);
+    const d7str = d7.toISOString().split('T')[0];
+    const regs = registros.filter(r=>r.obraId===currentObraId&&r.data>=d7str).sort((a,b)=>b.data.localeCompare(a.data));
+    return `📅 *RELATÓRIO SEMANAL*\n${cabec}Período: ${fmtData(d7str)} a ${fmtData(hojeStr)}\n\n${regs.map(r=>`• ${fmtData(r.data)} ${r.clima||''}\n  ${r.atividades||'sem registro'}${r.fotos?.length?` 📷${r.fotos.length}`:''}`).join('\n\n')||'Nenhum registro na semana.'}\n\n_Gerado pelo MestrApp_ 🏗️`;
+  }
+
+  if (currentRelatorio === 'equipe') {
+    const d7 = new Date(hoje); d7.setDate(d7.getDate()-6);
+    const d7str = d7.toISOString().split('T')[0];
+    const linhas = equipe.map(w => {
+      const fqs = frequencia.filter(f=>f.workerId===w.id&&f.obraId===currentObraId&&f.data>=d7str);
+      const p=fqs.filter(f=>f.status==='P').length, m=fqs.filter(f=>f.status==='M').length, fa=fqs.filter(f=>f.status==='F').length;
+      const ganho = w.diaria ? ` — Ganho: ${fmt((p+m*0.5)*w.diaria)}` : '';
+      return `• *${w.nome}* (${w.funcao}): ✅${p} 🕐${m} ❌${fa}${ganho}`;
+    }).join('\n');
+    return `👷 *RELATÓRIO DE EQUIPE — Últimos 7 dias*\n${cabec}\n${linhas||'Nenhum trabalhador cadastrado.'}\n\n_Gerado pelo MestrApp_ 🏗️`;
+  }
+
+  if (currentRelatorio === 'orcamento') {
+    const itens = orcamentos.filter(o=>o.obraId===currentObraId);
+    const total = itens.reduce((s,o)=>s+(o.qtd*o.valor),0);
+    const cats = [...new Set(itens.map(i=>i.cat||'Geral'))];
+    const linhas = cats.map(cat => {
+      const ci = itens.filter(i=>(i.cat||'Geral')===cat);
+      const ct = ci.reduce((s,o)=>s+(o.qtd*o.valor),0);
+      return `*${cat}* (${fmt(ct)}):\n${ci.map(i=>`  · ${i.desc}: ${i.qtd}${i.unit} × ${fmt(i.valor)} = ${fmt(i.qtd*i.valor)}`).join('\n')}`;
+    }).join('\n\n');
+    return `💰 *ORÇAMENTO DA OBRA*\n${cabec}\n${linhas||'Nenhum item.'}\n\n─────────────────\n*TOTAL GERAL: ${fmt(total)}*\n\n_Gerado pelo MestrApp_ 🏗️`;
+  }
+}
+
+function renderRelatorio() {
+  document.getElementById('relatorio-preview').textContent = gerarTextoRelatorio() || 'Selecione uma obra...';
+}
+
+function copiarTexto() {
+  navigator.clipboard.writeText(gerarTextoRelatorio()).then(()=>toast('Copiado! ✅')).catch(()=>toast('Erro ao copiar',true));
+}
+
+function compartilharWhatsApp() {
+  window.open(`https://wa.me/?text=${encodeURIComponent(gerarTextoRelatorio())}`, '_blank');
+}
+
+function compartilharEmail() {
+  const obra = obras.find(o=>o.id===currentObraId);
+  window.open(`mailto:?subject=${encodeURIComponent('Relatório MestrApp — '+(obra?.nome||'Obra'))}&body=${encodeURIComponent(gerarTextoRelatorio())}`, '_blank');
+}
+
+function exportarRelatorioPDF() {
+  if (!currentObraId) { toast('Selecione uma obra', true); return; }
+  if (!window.jspdf) { toast('Aguarde...', true); return; }
+  const obra = obras.find(o=>o.id===currentObraId);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const W = 210, M = 15, CW = W - M*2;
+
+  // Header
+  doc.setFillColor(24,24,26);
+  doc.rect(0,0,W,35,'F');
+  doc.setFillColor(245,158,11);
+  doc.rect(0,0,5,35,'F');
+  doc.setTextColor(245,158,11);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(24);
+  doc.text('MESTRAPP', M+4, 16);
+  doc.setTextColor(200,200,200);
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.text(obra.nome, M+4, 24);
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(12);
+  doc.setFont('helvetica','bold');
+  const tipoLabel = { diario:'RELATÓRIO DIÁRIO', semana:'RELATÓRIO SEMANAL', equipe:'RELATÓRIO DE EQUIPE', orcamento:'ORÇAMENTO' };
+  doc.text(tipoLabel[currentRelatorio]||'RELATÓRIO', W-M, 16, { align:'right' });
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(200,200,200);
+  doc.text(fmtData(hojeStr), W-M, 24, { align:'right' });
+
+  // Conteúdo
+  let y = 46;
+  const texto = gerarTextoRelatorio().replace(/\*/g,'');
+  const linhas = doc.splitTextToSize(texto, CW);
+  doc.setTextColor(30,30,30);
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  linhas.forEach(linha => {
+    if (y > 270) { doc.addPage(); y = 20; }
+    doc.text(linha, M, y);
+    y += 5.5;
+  });
+
+  // Rodapé
+  doc.setFontSize(8);
+  doc.setTextColor(150,150,150);
+  doc.text(`MestrApp · ${fmtData(hojeStr)}`, W/2, 290, { align:'center' });
+
+  doc.save(`relatorio-${currentRelatorio}-${hojeStr}.pdf`);
+  toast('PDF exportado! ✅');
+}
+
+// ============================================================
+//  MODAL / TOAST
+// ============================================================
+function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); }));
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast'+(err?' error':'')+' show';
+  setTimeout(()=>t.className='toast', 2800);
+}
+</script>
+</body>
+</html>

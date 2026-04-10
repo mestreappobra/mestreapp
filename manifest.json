@@ -1,0 +1,43 @@
+{
+  "name": "MestrApp - Gestão de Obras",
+  "short_name": "MestrApp",
+  "description": "Aplicativo de gestão de obras para mestres e encarregados",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#18181a",
+  "theme_color": "#f59e0b",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Registrar Hoje",
+      "short_name": "Registro",
+      "description": "Abrir diário de hoje",
+      "url": "/?screen=inicio",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Marcar Frequência",
+      "short_name": "Frequência",
+      "description": "Controle de presença",
+      "url": "/?screen=equipe",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
